@@ -11,15 +11,17 @@ A phone-first nutrition log that sets daily targets from your intervals.icu trai
 
 > Not in Belgium? Change `TIMEZONE` and `FOOD_REGION` in `wrangler.jsonc` first.
 
-You need a free [Cloudflare](https://dash.cloudflare.com/sign-up) account, your intervals.icu API key and an Anthropic API key. Then, in this folder:
+You need a free [Cloudflare](https://dash.cloudflare.com/sign-up) account and your intervals.icu API key. Then, in this folder:
 
 ```bash
 ./setup.sh
 ```
 
-It logs you in to Cloudflare, creates the database, publishes the app and asks for three keys (typed into the terminal, stored encrypted at Cloudflare). At the end it prints your address, something like `https://fuel.<you>.workers.dev`. Open that on your phone → Share → **Add to Home Screen**.
+It logs you in to Cloudflare, creates the database, publishes the app and asks for your intervals.icu key and a passcode for the app (stored encrypted at Cloudflare). At the end it prints your address, something like `https://fuel.<you>.workers.dev`. Open that on your phone → Share → **Add to Home Screen**.
 
-Costs: Cloudflare's free plan is plenty. The AI is about 1 cent per meal, so 5 € of Anthropic credit lasts months.
+Costs: nothing. Meal estimates use [Workers AI](https://developers.cloudflare.com/workers-ai/) (Llama 3.3), which is included in Cloudflare's free plan (about 300 meals a day).
+
+**Optional: Claude for meal estimates.** A bit more accurate with vague descriptions, about 1 cent per meal. Create a key at console.anthropic.com, copy it, then run `./set-key.sh ANTHROPIC_API_KEY`. The app uses Claude whenever that key is set, and the free AI otherwise. To go back: `npx wrangler secret delete ANTHROPIC_API_KEY`.
 
 ## Change something later
 
@@ -47,7 +49,7 @@ Every file starts with a comment explaining what it does, and the code is commen
 | `src/index.ts` | The server. Receives every request and routes `/api/...` calls. Start here: the top lists every API endpoint. |
 | `src/targets.ts` | How much to eat each day. All the numbers you might want to tweak are here. |
 | `src/intervals.ts` | Reads planned and finished training from intervals.icu, writes nutrition back. |
-| `src/ai.ts` | Sends meal text to Claude and gets back structured numbers. |
+| `src/ai.ts` | Turns meal text into numbers: Cloudflare's free AI by default, Claude if you add a key. |
 | `src/store.ts` | Database reads and writes (meals, settings, cache). |
 | `src/util.ts` | Date and number helpers. |
 | `public/index.html` | The screen's skeleton. |
@@ -57,7 +59,7 @@ Every file starts with a comment explaining what it does, and the code is commen
 | `wrangler.jsonc` | Cloudflare configuration (name, database, time zone, region). |
 | `setup.sh` | One-command setup and deploy. |
 
-Tech: [Cloudflare Workers](https://developers.cloudflare.com/workers/) (server), [D1](https://developers.cloudflare.com/d1/) (SQLite database), TypeScript, plain JavaScript in the browser (no framework), the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript) for meal estimates.
+Tech: [Cloudflare Workers](https://developers.cloudflare.com/workers/) (server), [D1](https://developers.cloudflare.com/d1/) (SQLite database), TypeScript, plain JavaScript in the browser (no framework), [Workers AI](https://developers.cloudflare.com/workers-ai/) for meal estimates (optionally Claude via the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript)).
 
 ## How the targets work
 

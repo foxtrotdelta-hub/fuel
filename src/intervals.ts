@@ -259,16 +259,19 @@ export async function loadTraining(env: Env, oldest: string, newest: string, tod
  * carbohydrates, protein, fatTotal), so you see your eating next to your training there.
  * PUT on /wellness/<date> creates or updates that day's record.
  */
-export async function pushNutrition(env: Env, date: string, totals: { kcal: number; carbs: number; protein: number; fat: number }) {
+export async function pushNutrition(env: Env, date: string, totals: { kcal: number; carbs: number; protein: number; fat: number; meals: number }) {
   if (!env.INTERVALS_API_KEY) return;
+  // No meals left that day (e.g. you deleted the last one): clear the fields
+  // (null) instead of writing 0, so intervals.icu doesn't show a 0-kcal day.
+  const value = (n: number) => (totals.meals === 0 ? null : Math.round(n));
   await api(env, `/wellness/${date}`, {
     method: "PUT",
     body: JSON.stringify({
       id: date,
-      kcalConsumed: Math.round(totals.kcal),
-      carbohydrates: Math.round(totals.carbs),
-      protein: Math.round(totals.protein),
-      fatTotal: Math.round(totals.fat),
+      kcalConsumed: value(totals.kcal),
+      carbohydrates: value(totals.carbs),
+      protein: value(totals.protein),
+      fatTotal: value(totals.fat),
     }),
   });
 }

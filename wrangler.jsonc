@@ -20,6 +20,10 @@
     }
   ],
 
+  // Cloudflare's own AI models, used to estimate meals when no Anthropic key is set.
+  // Free up to a daily allowance; available in the code as env.AI.
+  "ai": { "binding": "AI" },
+
   // Plain (non-secret) settings, available in the code as env.TIMEZONE etc.
   // Keys and the passcode are NOT here: they're secrets, set by setup.sh.
   "vars": {

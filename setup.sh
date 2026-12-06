@@ -6,7 +6,7 @@
 #   1. logs you in to Cloudflare (opens your browser the first time)
 #   2. creates the database and its tables (migrations/)
 #   3. uploads the app (`wrangler deploy`)
-#   4. asks for your keys and passcode, which are stored as encrypted "secrets"
+#   4. asks for your intervals.icu key and a passcode, which are stored as encrypted "secrets"
 #
 # `set -e` = stop at the first command that fails, instead of carrying on.
 set -e
@@ -43,7 +43,8 @@ ask() { # name, explanation
 printf "\n%s\n" "4/4  Keys (typed here, stored encrypted at Cloudflare, never in this folder)"
 ask APP_TOKEN "Choose a passcode for the app. Your phone asks for it once."
 ask INTERVALS_API_KEY "intervals.icu → Settings → Developer Settings → API key."
-ask ANTHROPIC_API_KEY "console.anthropic.com → API keys → Create key (add ~5 € of credit)."
 
 printf "\n%s\n" "Done. Open the workers.dev address printed in step 3 on your phone, then Share → Add to Home Screen."
-echo "To change a key later:  ./set-key.sh INTERVALS_API_KEY  (or ANTHROPIC_API_KEY, APP_TOKEN)"
+echo "Meals are estimated by Cloudflare's free AI. For Claude instead (a bit more accurate, ~1 cent/meal):"
+echo "  copy an Anthropic API key, then run  ./set-key.sh ANTHROPIC_API_KEY"
+echo "To change a key later:  ./set-key.sh INTERVALS_API_KEY  (or APP_TOKEN)"

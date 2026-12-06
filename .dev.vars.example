@@ -8,7 +8,8 @@ INTERVALS_API_KEY=
 # "0" means "the athlete who owns the key". You can also put your id (e.g. i123456).
 INTERVALS_ATHLETE_ID=0
 
-# console.anthropic.com → API keys. Used to turn "2 eggs and toast" into numbers.
+# Optional. console.anthropic.com → API keys. Uses Claude for meal estimates
+# instead of Cloudflare's free AI (which `npm run dev` also reaches, via your login).
 ANTHROPIC_API_KEY=
 
 # A passcode of your choice. The app asks for it once per device. Empty = no passcode.

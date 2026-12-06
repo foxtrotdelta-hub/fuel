@@ -25,7 +25,7 @@
 // =============================================================================
 
 import Anthropic from "@anthropic-ai/sdk";
-import { estimateMeal, NotFoodError, quickKcal } from "./ai";
+import { estimateWithClaude, estimateWithCloudflare, FreeAiError, NotFoodError, quickKcal } from "./ai";
 import { loadTraining, pushNutrition, type Session, type Training } from "./intervals";
 import {
   clearCache, deleteMeal, frequentMeals, getMeal, getSettings, insertMeal, mealsBetween, saveSettings, scaleMeal,
@@ -36,7 +36,7 @@ import { addDays, isDate, timeIn, todayIn } from "./util";
 
 /**
  * What Cloudflare gives the Worker ("the environment").
- *  - DB and ASSETS are set up in wrangler.jsonc.
+ *  - DB, ASSETS and AI are set up in wrangler.jsonc.
  *  - TIMEZONE, FOOD_REGION and INTERVALS_ATHLETE_ID are plain settings ("vars") in wrangler.jsonc.
  *  - The keys and the passcode are "secrets": stored encrypted at Cloudflare,
  *    set with `wrangler secret put` (setup.sh does that), never written in the code.
@@ -45,6 +45,7 @@ import { addDays, isDate, timeIn, todayIn } from "./util";
 export interface Env {
   DB: D1Database; // the database
   ASSETS: Fetcher; // the files in public/
+  AI?: Ai; // Cloudflare's free AI models (used when there's no Anthropic key)
   TIMEZONE?: string;
   FOOD_REGION?: string;
   INTERVALS_API_KEY?: string;
@@ -152,7 +153,7 @@ async function buildDay(env: Env, date: string) {
     weightKg,
     weightSource: settings.weightKg ? "settings" : training.weightKg ? "intervals.icu" : "default",
     intervals: { live: training.live, error: intervalsError },
-    ai: !!env.ANTHROPIC_API_KEY, // `!!` turns "a value or nothing" into true/false
+    ai: !!(env.ANTHROPIC_API_KEY || env.AI), // `!!` turns "a value or nothing" into true/false
     target: targetFor(date),
     eaten: totals(mealsOn(date)),
     meals: mealsOn(date).sort((a, b) => b.time.localeCompare(a.time) || b.id - a.id), // newest first
@@ -210,12 +211,16 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url:
     const date = dateParam(body.date, env);
     if (!text) throw new HttpError(400, "Type what you ate first");
 
-    // A bare number is logged without AI; anything else goes to Claude.
+    // A bare number is logged without AI. Anything else goes to Claude if you set an
+    // Anthropic key, otherwise to Cloudflare's free AI.
     let estimate = quickKcal(text);
     if (!estimate) {
-      if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "AI isn't set up yet. Type a number like 600 to log kcal for now.");
       const settings = await getSettings(env.DB);
-      estimate = await estimateMeal(env.ANTHROPIC_API_KEY.trim(), text, settings.weightKg ?? 70, env.FOOD_REGION || "Belgium");
+      const weight = settings.weightKg ?? 70;
+      const region = env.FOOD_REGION || "Belgium";
+      if (env.ANTHROPIC_API_KEY) estimate = await estimateWithClaude(env.ANTHROPIC_API_KEY.trim(), text, weight, region);
+      else if (env.AI) estimate = await estimateWithCloudflare(env.AI, text, weight, region);
+      else throw new HttpError(503, "AI isn't set up yet. Type a number like 600 to log kcal for now.");
     }
 
     // The meal's totals are the sum of its items.
@@ -317,6 +322,7 @@ export default {
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       if (e instanceof NotFoodError) return json({ error: e.message }, 422);
+      if (e instanceof FreeAiError) return json({ error: e.message }, 503);
       if (e instanceof Anthropic.AuthenticationError) return json({ error: "The Anthropic API key is wrong or revoked." }, 502);
       if (e instanceof Anthropic.RateLimitError) return json({ error: "Too many requests to the AI right now. Try again in a minute." }, 503);
       if (e instanceof Anthropic.APIError) return json({ error: `AI error (${e.status}). Try again.` }, 502);
