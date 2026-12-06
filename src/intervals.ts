@@ -114,7 +114,7 @@ async function api<T>(env: Env, path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}/athlete/${athlete}${path}`, {
     ...init,
     headers: {
-      Authorization: "Basic " + btoa("API_KEY:" + env.INTERVALS_API_KEY),
+      Authorization: "Basic " + btoa("API_KEY:" + (env.INTERVALS_API_KEY ?? "").trim()), // trim: ignore stray spaces from pasting
       Accept: "application/json",
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),

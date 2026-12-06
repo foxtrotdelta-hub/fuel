@@ -26,7 +26,7 @@ Costs: Cloudflare's free plan is plenty. The AI is about 1 cent per meal, so 5 �
 | What | How |
 |---|---|
 | Publish a new version | `npx wrangler deploy` |
-| Change a key or the passcode | `FORCE_KEYS=1 ./setup.sh` |
+| Change a key or the passcode | Copy it, then `./set-key.sh INTERVALS_API_KEY` (or `ANTHROPIC_API_KEY`, `APP_TOKEN`) |
 | Weight, height, age, goal, protein | ⚙︎ in the app |
 | Training looks stale | ⚙︎ → Refresh training from intervals.icu (otherwise it refreshes every 10 min) |
 

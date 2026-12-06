@@ -215,7 +215,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url:
     if (!estimate) {
       if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "AI isn't set up yet. Type a number like 600 to log kcal for now.");
       const settings = await getSettings(env.DB);
-      estimate = await estimateMeal(env.ANTHROPIC_API_KEY, text, settings.weightKg ?? 70, env.FOOD_REGION || "Belgium");
+      estimate = await estimateMeal(env.ANTHROPIC_API_KEY.trim(), text, settings.weightKg ?? 70, env.FOOD_REGION || "Belgium");
     }
 
     // The meal's totals are the sum of its items.

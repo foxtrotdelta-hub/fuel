@@ -37,13 +37,13 @@ npx wrangler deploy
 ask() { # name, explanation
   if [ "$FORCE_KEYS" = "1" ] || ! npx wrangler secret list 2>/dev/null | grep -q "\"$1\""; then
     printf "\n%s\n" "→ $2"
-    npx wrangler secret put "$1"
+    if [ "$1" = "APP_TOKEN" ]; then npx wrangler secret put "$1"; else ./set-key.sh "$1"; fi
   fi
 }
 printf "\n%s\n" "4/4  Keys (typed here, stored encrypted at Cloudflare, never in this folder)"
 ask APP_TOKEN "Choose a passcode for the app. Your phone asks for it once."
-ask INTERVALS_API_KEY "intervals.icu → Settings → Developer Settings → API key. Paste it here."
-ask ANTHROPIC_API_KEY "console.anthropic.com → API keys → Create key (add ~5 € of credit). Paste it here."
+ask INTERVALS_API_KEY "intervals.icu → Settings → Developer Settings → API key."
+ask ANTHROPIC_API_KEY "console.anthropic.com → API keys → Create key (add ~5 € of credit)."
 
 printf "\n%s\n" "Done. Open the workers.dev address printed in step 3 on your phone, then Share → Add to Home Screen."
-echo "To change a key later:  FORCE_KEYS=1 ./setup.sh"
+echo "To change a key later:  ./set-key.sh INTERVALS_API_KEY  (or ANTHROPIC_API_KEY, APP_TOKEN)"
