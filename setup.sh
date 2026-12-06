@@ -14,14 +14,16 @@ cd "$(dirname "$0")"
 [ -d node_modules ] || npm install
 
 printf "\n%s\n" "1/4  Cloudflare login (a browser window opens the first time)"
-npx wrangler whoami >/dev/null 2>&1 || npx wrangler login
+# `wrangler whoami` succeeds even when logged out, so look at what it prints instead.
+if npx wrangler whoami 2>&1 | grep -q "not authenticated"; then npx wrangler login; fi
 
 printf "\n%s\n" "2/4  Database"
 # If wrangler.jsonc still has the placeholder id, create the database (or find it
 # if it already exists) and write its real id into wrangler.jsonc.
 if grep -q 00000000-0000-0000-0000-000000000000 wrangler.jsonc; then
   npx wrangler d1 create fuel >/dev/null 2>&1 || true
-  id=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const db=JSON.parse(s).find(d=>d.name==="fuel");process.stdout.write(db?db.uuid:"")})')
+  list=$(npx wrangler d1 list --json) || { echo "Could not list databases (are you logged in to Cloudflare?)"; exit 1; }
+  id=$(printf "%s" "$list" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const db=JSON.parse(s).find(d=>d.name==="fuel");process.stdout.write(db?db.uuid:"")})')
   [ -n "$id" ] || { echo "Could not create the database."; exit 1; }
   sed -i '' "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.jsonc
 fi
