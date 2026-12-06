@@ -1,0 +1,102 @@
+// =============================================================================
+// ai.ts: turn "2 eggs, toast and a big coffee" into numbers, using Claude.
+//
+// How it works: we send your text plus instructions (the "system prompt") to the
+// Claude API, and ask for the answer in a fixed JSON shape (a "schema"). The API
+// guarantees the answer matches that shape, so we never have to pick numbers
+// out of free text.
+//
+// The shape is described with Zod, a library for describing data. The same
+// description is used twice: sent to Claude as the required format, and used to
+// check and type the answer when it comes back.
+// =============================================================================
+
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import type { MealItem } from "./store";
+
+// The shape we want back: a short label + a list of foods with their numbers.
+// `.describe(...)` texts are passed to Claude as hints for that field.
+const MealEstimate = z.object({
+  label: z.string().describe("Short name for the meal, 2-5 words, in the user's language"),
+  items: z.array(
+    z.object({
+      name: z.string(),
+      amount: z.string().describe("Portion you assumed, e.g. '2 slices', '250 g', '1 bowl'"),
+      kcal: z.number(),
+      carbs_g: z.number(),
+      protein_g: z.number(),
+      fat_g: z.number(),
+    }),
+  ),
+});
+
+export type Estimate = { label: string; items: MealItem[] };
+
+/** Thrown when the text isn't food, so the app can show a friendly message instead of a crash. */
+export class NotFoodError extends Error {}
+
+/**
+ * The instructions Claude gets with every meal. Your weight and region are filled in,
+ * so portions and products match ("frites" in Belgium, "boterham" = a slice of bread).
+ */
+function systemPrompt(weightKg: number, region: string): string {
+  return `You estimate the nutrition of meals logged by an endurance athlete (~${Math.round(weightKg)} kg) living in ${region}.
+
+The user types quickly, often on a phone, in any language, sometimes by dictation with typos. Read it generously.
+
+- Split the text into separate foods and drinks. Estimate kcal, carbs, protein and fat for each.
+- When no amount is given, assume a normal portion for a hungry athlete, with portions and products typical for ${region}.
+- Sports products count: gels (~25 g carbs), bars, drink mix (assume 1 bottle 500 ml ≈ 40 g carbs unless stated).
+- Coffee with milk counts the milk; black coffee or water is ~0 and can be listed with zeros.
+- Speed and plausibility matter more than precision. Round to whole numbers.
+- If the text is clearly not food or drink, return an empty items list.`;
+}
+
+/**
+ * Ask Claude to estimate a meal. Takes a second or two.
+ *
+ * Settings used:
+ *  - model "claude-opus-5-5": Anthropic's current main model.
+ *  - effort "low": food estimates don't need deep reasoning; low effort is faster and cheaper
+ *    (about 1 cent per meal).
+ *  - max_tokens: an upper limit on the answer length, not what you pay; you pay for what's used.
+ *  - fallbacks "default": in the rare case a safety filter declines a request,
+ *    the API automatically retries it on another model.
+ */
+export async function estimateMeal(apiKey: string, text: string, weightKg: number, region: string): Promise<Estimate> {
+  const client = new Anthropic({ apiKey });
+  const response = await client.beta.messages.parse({
+    model: "claude-opus-5-5",
+    max_tokens: 16000,
+    output_config: { effort: "low", format: betaZodOutputFormat(MealEstimate) },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system: systemPrompt(weightKg, region),
+    messages: [{ role: "user", content: text }],
+  });
+
+  // "refusal" = the request was declined; tell the user to rephrase.
+  if (response.stop_reason === "refusal") throw new NotFoodError("Couldn't estimate that one. Try describing it differently.");
+  // parsed_output is the answer already checked against our Zod shape (null if it didn't fit).
+  const parsed = response.parsed_output;
+  if (!parsed) throw new Error("The estimate came back incomplete. Please try again.");
+  if (parsed.items.length === 0) throw new NotFoodError("That doesn't look like food or drink.");
+  return parsed;
+}
+
+/**
+ * Shortcut without AI: typing just a number ("650" or "650 kcal") logs that many kcal,
+ * split in a typical way: 50% carbs, 20% protein, 30% fat.
+ * Returns null if the text isn't just a number, so the caller knows to use the AI.
+ */
+export function quickKcal(text: string): Estimate | null {
+  const m = text.trim().match(/^(\d{2,4})\s*(kcal|cal)?$/i);
+  if (!m) return null;
+  const kcal = Number(m[1]);
+  return {
+    label: `Quick ${kcal} kcal`,
+    items: [{ name: "Quick entry", amount: "", kcal, carbs_g: Math.round((kcal * 0.5) / 4), protein_g: Math.round((kcal * 0.2) / 4), fat_g: Math.round((kcal * 0.3) / 9) }],
+  };
+}

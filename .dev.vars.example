@@ -1,0 +1,15 @@
+# Secrets for running the app on your own computer (`npm run dev`).
+# Copy this file to .dev.vars and fill it in. .dev.vars is never committed to git.
+# Leave a value empty to use demo data / turn that feature off.
+# (Online, these are set with setup.sh instead and stored encrypted at Cloudflare.)
+
+# intervals.icu → Settings → Developer Settings → API key
+INTERVALS_API_KEY=
+# "0" means "the athlete who owns the key". You can also put your id (e.g. i123456).
+INTERVALS_ATHLETE_ID=0
+
+# console.anthropic.com → API keys. Used to turn "2 eggs and toast" into numbers.
+ANTHROPIC_API_KEY=
+
+# A passcode of your choice. The app asks for it once per device. Empty = no passcode.
+APP_TOKEN=

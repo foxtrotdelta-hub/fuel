@@ -1,0 +1,33 @@
+// Cloudflare configuration: tells the `wrangler` tool how to build and run the app.
+// (.jsonc = JSON that allows comments.)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fuel", // becomes the address: https://fuel.<your-subdomain>.workers.dev
+  "main": "src/index.ts", // the server code starts here
+  "compatibility_date": "2026-11-01", // which version of Cloudflare's runtime to behave like
+  "compatibility_flags": ["nodejs_compat"], // lets libraries written for Node.js run here
+
+  // Everything in public/ (the page, script, styles, icons) is served as-is.
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+
+  // The database. setup.sh creates it and writes its real id here.
+  "d1_databases": [
+    {
+      "binding": "DB", // available in the code as env.DB
+      "database_name": "fuel",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations" // SQL files that create the tables
+    }
+  ],
+
+  // Plain (non-secret) settings, available in the code as env.TIMEZONE etc.
+  // Keys and the passcode are NOT here: they're secrets, set by setup.sh.
+  "vars": {
+    "TIMEZONE": "Europe/Brussels", // decides when "today" starts
+    "FOOD_REGION": "Belgium", // helps the AI guess typical portions and products
+    "INTERVALS_ATHLETE_ID": "0" // "0" = the athlete who owns the API key
+  },
+
+  // Keep logs so errors can be read in the Cloudflare dashboard.
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!--
+  index.html: the skeleton of the app's single screen.
+  The parts that change (numbers, meals, buttons) start empty and are filled in by app.js.
+  Elements have an id (e.g. id="meals") so app.js can find them.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fuel</title>
+  <meta name="theme-color" content="#0f1412" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+  <!-- These tags make "Add to Home Screen" on a phone look and behave like a real app. -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Fuel">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="app">
+    <!-- Top bar: previous day, day name (tap = back to today), next day, settings -->
+    <header class="top">
+      <button class="icon-btn" id="prev" aria-label="Previous day">‹</button>
+      <button class="day-title" id="dayTitle">Today</button>
+      <button class="icon-btn" id="next" aria-label="Next day">›</button>
+      <button class="icon-btn gear" id="openSettings" aria-label="Settings">⚙︎</button>
+    </header>
+
+    <!-- 5-day strip: yesterday to 3 days ahead, with each day's kcal target -->
+    <nav class="strip" id="strip" aria-label="Days"></nav>
+
+    <!-- Today's numbers: kcal left, macro bars, and the explanation -->
+    <section class="card summary" id="summary">
+      <div class="big">
+        <div class="big-num" id="kcalLeft">–</div>
+        <div class="big-sub" id="kcalSub">&nbsp;</div>
+      </div>
+      <div class="bars" id="bars"></div>
+      <details class="why" id="why">
+        <summary>Why this target?</summary>
+        <ul id="reasons"></ul>
+      </details>
+    </section>
+
+    <!-- The text box to log a meal, and the one-tap buttons below it -->
+    <form class="card log" id="logForm" autocomplete="off">
+      <label for="mealText" class="sr">What did you eat?</label>
+      <textarea id="mealText" rows="2" placeholder="What did you eat?" enterkeyhint="send"></textarea>
+      <button type="submit" id="logBtn" class="primary">Log</button>
+      <div class="chips" id="chips"></div>
+    </form>
+
+    <section id="mealsWrap">
+      <h2 class="section-title" id="mealsTitle">Meals</h2>
+      <ul class="meals" id="meals"></ul>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <!-- Pop-up windows (<dialog>), hidden until opened by app.js -->
+  <dialog id="settings">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+      <label>Weight (kg) <input name="weightKg" type="number" step="0.1" inputmode="decimal" placeholder="from intervals.icu"></label>
+      <p class="hint" id="weightHint"></p>
+      <div class="row">
+        <label>Height (cm) <input name="heightCm" type="number" inputmode="numeric"></label>
+        <label>Age <input name="age" type="number" inputmode="numeric"></label>
+      </div>
+      <label>Sex
+        <select name="sex"><option value="M">Male</option><option value="F">Female</option></select>
+      </label>
+      <label>Outside training, you are mostly…
+        <select name="activity">
+          <option value="low">Sitting (desk, studying)</option>
+          <option value="medium">Moving a bit (walking, cycling around town)</option>
+          <option value="high">On your feet most of the day</option>
+        </select>
+      </label>
+      <label>Goal
+        <select name="goal">
+          <option value="maintain">Perform, keep my weight</option>
+          <option value="lose">Lose weight slowly (cut on light days only)</option>
+          <option value="gain">Gain weight</option>
+        </select>
+      </label>
+      <label>Protein (g per kg) <input name="proteinPerKg" type="number" step="0.1" inputmode="decimal"></label>
+      <div class="dialog-actions">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="save" class="primary">Save</button>
+      </div>
+      <button type="button" id="refreshBtn" class="link">Refresh training from intervals.icu</button>
+    </form>
+  </dialog>
+
+  <dialog id="lock">
+    <form method="dialog" id="lockForm">
+      <h2>Passcode</h2>
+      <p class="hint">Enter the passcode you chose when setting up the app. You only do this once per device.</p>
+      <input id="lockInput" type="password" autocomplete="current-password" required>
+      <div class="dialog-actions"><button class="primary">Unlock</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
