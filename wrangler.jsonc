@@ -15,7 +15,7 @@
     {
       "binding": "DB", // available in the code as env.DB
       "database_name": "fuel",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "017792bd-3622-482f-95d1-2f827964fac0",
       "migrations_dir": "migrations" // SQL files that create the tables
     }
   ],

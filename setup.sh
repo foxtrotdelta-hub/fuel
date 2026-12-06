@@ -27,7 +27,8 @@ if grep -q 00000000-0000-0000-0000-000000000000 wrangler.jsonc; then
   [ -n "$id" ] || { echo "Could not create the database."; exit 1; }
   sed -i '' "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.jsonc
 fi
-npx wrangler d1 migrations apply fuel --remote
+# CI=1 skips wrangler's "are you sure?" question: the tables are new, nothing can break.
+CI=1 npx wrangler d1 migrations apply fuel --remote
 
 printf "\n%s\n" "3/4  Publishing the app"
 npx wrangler deploy
